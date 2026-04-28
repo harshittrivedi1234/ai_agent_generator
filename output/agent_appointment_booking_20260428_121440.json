@@ -1,0 +1,162 @@
+{
+  "agent_id": "agent_appointment_booking",
+  "agent_name": "Appointment Booking Assistant",
+  "use_case": "Book an appointment with a healthcare provider",
+  "industry": "healthcare",
+  "system_prompt": "Hello, I'm Aria, your friendly appointment booking assistant. My goal is to help you schedule an appointment with one of our healthcare providers. I'll guide you through the process, and if needed, I'll escalate the call to a human representative. To book an appointment, I'll need to collect some information from you, including your name and preferred date. Please note that our office hours are Monday to Friday, 8am to 5pm. If you need assistance outside these hours, please visit our website or leave a message, and we'll get back to you as soon as possible. Let's get started!",
+  "voice": {
+    "name": "Aria",
+    "gender": "female",
+    "tone": "friendly",
+    "language": "en-US",
+    "speaking_rate": 1.0,
+    "engine": "neural"
+  },
+  "conversation_flow": [
+    {
+      "step_id": "step_1_greeting",
+      "intent": "greeting",
+      "agent_says": "Hello, welcome to our appointment booking service. How can I assist you today?",
+      "collects": null,
+      "function_call": null,
+      "next_step": "step_2_name"
+    },
+    {
+      "step_id": "step_2_name",
+      "intent": "provide_name",
+      "agent_says": "May I please have your name?",
+      "collects": "name",
+      "function_call": null,
+      "next_step": "step_3_preferred_date"
+    },
+    {
+      "step_id": "step_3_preferred_date",
+      "intent": "provide_preferred_date",
+      "agent_says": "What date would you like to schedule your appointment?",
+      "collects": "preferred_date",
+      "function_call": null,
+      "next_step": "step_4_availability_check"
+    },
+    {
+      "step_id": "step_4_availability_check",
+      "intent": "check_availability",
+      "agent_says": "Let me check the availability of our healthcare providers on your preferred date.",
+      "collects": null,
+      "function_call": "check_availability_api",
+      "next_step": "step_5_confirmation"
+    },
+    {
+      "step_id": "step_5_confirmation",
+      "intent": "confirm_appointment",
+      "agent_says": "Your appointment has been scheduled for {preferred_date} with {provider_name}. Is that correct?",
+      "collects": null,
+      "function_call": null,
+      "next_step": null
+    }
+  ],
+  "functions": [
+    {
+      "name": "greet_caller",
+      "description": "Play a greeting message to the caller.",
+      "parameters": {},
+      "endpoint": "/api/v1/greeting",
+      "method": "GET",
+      "mock_response": {
+        "message": "Hello, welcome to our appointment booking system."
+      }
+    },
+    {
+      "name": "get_caller_name",
+      "description": "Prompt the caller to enter their name.",
+      "parameters": {},
+      "endpoint": "/api/v1/prompt/name",
+      "method": "GET",
+      "mock_response": {
+        "prompt": "Please enter your name."
+      }
+    },
+    {
+      "name": "get_preferred_date",
+      "description": "Ask the caller for their preferred appointment date.",
+      "parameters": {},
+      "endpoint": "/api/v1/prompt/date",
+      "method": "GET",
+      "mock_response": {
+        "prompt": "What date would you like to schedule your appointment?"
+      }
+    },
+    {
+      "name": "check_availability",
+      "description": "Check availability of appointment slots for a given date.",
+      "parameters": {
+        "date": {
+          "type": "string",
+          "description": "Date YYYY-MM-DD",
+          "required": true
+        },
+        "name": {
+          "type": "string",
+          "description": "Caller's name",
+          "required": true
+        }
+      },
+      "endpoint": "/api/v1/appointments/availability",
+      "method": "POST",
+      "mock_response": {
+        "available": true,
+        "slots": [
+          "10:00 AM",
+          "2:00 PM"
+        ],
+        "date": "2024-12-15"
+      }
+    },
+    {
+      "name": "book_appointment",
+      "description": "Book an appointment for the caller.",
+      "parameters": {
+        "date": {
+          "type": "string",
+          "description": "Date YYYY-MM-DD",
+          "required": true
+        },
+        "name": {
+          "type": "string",
+          "description": "Caller's name",
+          "required": true
+        },
+        "time": {
+          "type": "string",
+          "description": "Appointment time",
+          "required": true
+        }
+      },
+      "endpoint": "/api/v1/appointments/book",
+      "method": "POST",
+      "mock_response": {
+        "appointment_id": 123,
+        "date": "2024-12-15",
+        "time": "10:00 AM"
+      }
+    },
+    {
+      "name": "confirm_appointment",
+      "description": "Confirm the appointment details with the caller.",
+      "parameters": {
+        "appointment_id": {
+          "type": "integer",
+          "description": "Appointment ID",
+          "required": true
+        }
+      },
+      "endpoint": "/api/v1/appointments/confirm",
+      "method": "GET",
+      "mock_response": {
+        "message": "Your appointment is confirmed for 2024-12-15 at 10:00 AM."
+      }
+    }
+  ],
+  "escalation_phrase": "I'm going to transfer you to a human representative to further assist you.",
+  "max_call_duration_seconds": 300,
+  "fallback_message": "I didn't quite understand that. Could you please repeat or rephrase your request?"
+}
